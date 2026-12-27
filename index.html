@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Dart Zähler</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+@font-face{font-family:"Barlow";font-weight:400;src:url(b400.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;src:url(b500.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;src:url(b600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url(c500.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(c600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(c700.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#17181b;--pan:#26282d;--line:#3d4047;--ink:#fff;--dim:#b9bcc4;--red:#c4202f;--grn:#1c8a57;--sis:#f1e3c5}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{min-height:46px;border:0;border-radius:8px;background:var(--pan);padding:8px 16px;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4}button.go{background:var(--red)}button.on{background:var(--sis);color:#17181b}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--sis);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#app{min-height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:8px 16px;min-height:56px}
+header h1{font-size:22px;margin-right:auto}
+#link{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--dim);text-align:right;line-height:1.2}
+#link::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:#777}
+#link.ok::before{background:#35c27f}#link.warn::before{background:#ffb020}
+header button{min-height:44px;padding:6px 12px;font-size:15px}
+main{flex:1;display:flex;flex-direction:column}
+</style>
+<div id="app">
+<header><h1>Dart Zähler</h1><span id="link">Verbinde …</span><button id="menu" hidden>Menü</button></header>
+
+<style>
+.start{width:100%;max-width:900px;margin:auto;padding:8px 16px 32px}
+.start h2{font-size:34px;margin-bottom:16px}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.roles button{display:grid;gap:6px;text-align:left;padding:20px;min-height:190px;align-content:end;border-radius:14px;font-weight:400}
+.roles b{font:600 30px/1.05 "Barlow Condensed",sans-serif}.roles svg{height:74px;width:auto}
+.roles .a{background:var(--red)}.roles .b{background:var(--sis);color:#17181b}
+.note{color:var(--dim);max-width:62ch}
+</style>
+<main id="home" hidden><section class="start"><h2>Was macht dieses Gerät?</h2><div class="roles">
+<button class="a" id="rA"><svg viewBox="0 0 110 74" fill="none" stroke="#fff" stroke-width="4"><rect x="3" y="3" width="104" height="68" rx="8"/><path d="M55 3v68" stroke-width="2"/><text x="29" y="47" fill="#fff" stroke="none" font-size="27" font-weight="700" text-anchor="middle" font-family="Barlow Condensed">301</text><text x="81" y="47" fill="#fff" stroke="none" font-size="27" font-weight="700" text-anchor="middle" font-family="Barlow Condensed">180</text></svg><b>Spielstand anzeigen</b><span>Für das iPad. Punkte, Average, Finish und Korrektur.</span></button>
+<button class="b" id="rB"><svg viewBox="0 0 110 74" fill="none" stroke="#17181b" stroke-width="4"><rect x="4" y="3" width="36" height="68" rx="7"/><circle cx="15" cy="15" r="5" fill="#17181b"/><path d="M42 22 74 9M42 52l32 13" stroke-width="2" stroke-dasharray="4 4"/><ellipse cx="88" cy="37" rx="17" ry="31" fill="#c4202f"/><ellipse cx="88" cy="37" rx="9" ry="17" fill="#f1e3c5" stroke-width="2"/></svg><b>Scheibe filmen</b><span>Für das iPhone. Erkennt die Pfeile mit der Rückkamera.</span></button>
+</div><p class="note">Schalte auf beiden Geräten Bluetooth ein. Sie finden sich von selbst, sobald hier „Spielstand anzeigen“ und dort „Scheibe filmen“ gewählt ist.</p></section></main>
+
+<style>
+.setup{width:100%;max-width:620px;margin:auto;padding:8px 16px 32px;display:grid;gap:18px}
+.setup h2{font-size:34px}.setup label,.lab{display:block;font-size:15px;color:var(--dim);margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{flex:1 0 auto}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+input[type=text]{width:100%;height:48px;border-radius:8px;border:2px solid var(--line);background:var(--bg);padding:0 12px;font-size:17px}
+#begin{min-height:58px;font-size:20px}
+</style>
+<main id="setup" hidden><form class="setup" id="form"><h2>Neues Spiel</h2>
+<div><span class="lab">Punkte</span><div class="seg" data-k="start"><button type="button" data-v="301">301</button><button type="button" data-v="501">501</button><button type="button" data-v="701">701</button></div></div>
+<div><span class="lab">Beenden mit</span><div class="seg" data-k="out"><button type="button" data-v="double">Double Out</button><button type="button" data-v="master">Master Out</button><button type="button" data-v="single">Single Out</button></div></div>
+<div><span class="lab">Gewonnene Legs zum Sieg</span><div class="seg" data-k="legs"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="5">5</button><button type="button" data-v="7">7</button></div></div>
+<div><span class="lab">Spieler (leere Felder spielen nicht mit)</span><div class="names"><input type="text" id="p0" maxlength="16" aria-label="Spieler 1" placeholder="Spieler 1" autocomplete="off"><input type="text" id="p1" maxlength="16" aria-label="Spieler 2" placeholder="Spieler 2" autocomplete="off"><input type="text" id="p2" maxlength="16" aria-label="Spieler 3" placeholder="Spieler 3" autocomplete="off"><input type="text" id="p3" maxlength="16" aria-label="Spieler 4" placeholder="Spieler 4" autocomplete="off"></div></div>
+<button class="go" id="begin">Spiel starten</button><button type="button" id="back" hidden>Zurück zum laufenden Spiel</button></form></main>
+
+<style>
+#play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,min(46vw,62vh));gap:0}
+#pl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;background:var(--pan)}
+#pl.one{grid-template-columns:minmax(0,1fr)}
+.p{padding:clamp(10px,1.8vw,22px);display:flex;flex-direction:column;border:1px solid var(--bg);container-type:inline-size}
+.p.act{background:var(--red)}
+.p .nm{display:flex;justify-content:space-between;gap:8px;font-size:clamp(18px,2.4vw,28px);font-weight:600}
+.p .nm span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.p .nm span:last-child{flex:none}
+.p .rem{font-size:clamp(76px,52cqw,300px);line-height:.95;margin:auto 0;font-variant-numeric:tabular-nums;font-weight:700}
+.p .st{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:clamp(14px,1.6vw,18px);color:var(--dim)}.p.act .st{color:#fff}
+.many .rem{font-size:clamp(60px,min(42cqw,22vh),190px)}
+.side{padding:10px 14px 14px;display:flex;flex-direction:column;gap:10px}
+#msg{min-height:34px;font:600 24px/1.15 "Barlow Condensed",sans-serif;display:flex;align-items:center;justify-content:center;text-align:center}
+#msg.big{background:var(--sis);color:#17181b;border-radius:8px;padding:8px}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:stretch}
+.chips button{font:600 26px/1 "Barlow Condensed",sans-serif;min-height:58px;padding:4px;border:3px solid transparent}
+.chips .un{border-color:#ffb020}.chips .sel{background:var(--sis);color:#17181b}
+#sum{display:grid;place-items:center;font-size:36px;min-width:62px}
+#in{flex:1;display:grid;place-items:center}
+#bd{width:100%;max-width:min(100%,54vh);display:block;touch-action:manipulation;cursor:pointer}
+@media(orientation:portrait){#play{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}#bd{max-width:min(100%,50vh)}.p .rem{font-size:clamp(76px,46cqw,220px);margin:4px 0}}
+#pad{width:100%;display:grid;gap:8px}#pad .k{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#pad .k button{padding:4px;font-size:20px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1 1 auto;padding:8px 10px}
+</style>
+<main id="play" hidden><div id="pl"></div><div class="side"><div id="msg" role="status"></div>
+<div class="chips"><button id="c0">–</button><button id="c1">–</button><button id="c2">–</button><span id="sum" class="num">0</span></div>
+<div id="in"><svg id="bd" viewBox="-226 -226 452 452" role="img" aria-label="Dartscheibe zum Antippen"></svg>
+<div id="pad" hidden><div class="seg" id="mul"><button data-m="1" class="on">Single</button><button data-m="2">Double</button><button data-m="3">Triple</button></div><div class="k" id="keys"></div></div></div>
+<div class="row"><button id="undo">Zurück</button><button id="miss">Daneben</button><button id="tog">Tasten</button><button id="next" class="go">Weiter</button></div></div></main>
+
+<style>
+#cam{padding:0 0 20px}
+.cbox{position:relative;width:100%;background:#000;margin:0 auto;touch-action:none;overflow:hidden}
+.cbox video,.cbox svg{display:block;width:100%;height:auto}.cbox svg{position:absolute;inset:0;height:100%}
+#loupe{position:absolute;top:8px;left:8px;width:130px;height:130px;border:3px solid #fff;border-radius:50%;background:#000}
+#loupe.r{left:auto;right:8px}
+.cp{padding:12px 16px 0;display:grid;gap:10px;width:100%;max-width:760px;margin:0 auto}
+.cp p{margin:0}#cst{font-size:28px}#cinfo{color:var(--dim)}#cwarn{background:#ffb020;color:#17181b;border-radius:8px;padding:10px 12px;font-weight:500}
+.cp ol{margin:0;padding-left:22px;display:grid;gap:6px}
+</style>
+<main id="cam" hidden><div class="cbox" id="cbox" hidden><video id="vid" playsinline muted autoplay></video><svg id="ov"></svg><canvas id="loupe" width="260" height="260" hidden></canvas></div>
+<div class="cp"><h2 id="cst">Kamera einrichten</h2><div id="chelp"><ol><li>Stelle das iPhone fest auf, am besten auf ein Stativ. Es darf sich beim Spielen nicht bewegen.</li><li>Stelle es schräg neben die Wurflinie, etwa 30 bis 45 Grad seitlich und 60 bis 80 cm von der Scheibe entfernt. Von vorne verdecken die Flights die Spitzen.</li><li>Die ganze Scheibe muss im Bild sein, mit etwas Rand auf der Kameraseite für die Flights.</li><li>Leuchte die Scheibe gleichmäßig und hell aus und zieh alle Pfeile heraus. Die App findet die Scheibe dann von selbst und startet.</li></ol></div>
+<p id="cinfo"></p><p id="cwarn" hidden></p>
+<div class="row"><button class="go" id="copen">Kamera einschalten</button><button class="go" id="cgo" hidden>Scheibe ist leer, los geht’s</button><button id="cman" hidden>Von Hand ausrichten</button><button id="cnext" hidden>Weiter</button><button id="czero" hidden>Scheibe ist leer</button><button id="cset" hidden>Neu suchen</button><button id="cturn" hidden>20 sitzt falsch</button></div></div></main>
+
+<style>
+dialog{border:0;border-radius:14px;background:var(--pan);color:var(--ink);padding:18px;width:min(92vw,360px)}dialog::backdrop{background:#000a}
+dialog div{display:grid;gap:10px}dialog button{background:var(--bg)}
+</style>
+<dialog id="dlg"><div><button id="mNew">Neues Spiel</button><button id="mRole">Gerät umstellen</button><button id="mX" class="on">Schließen</button></div></dialog>
+</div>
+
+<script src="link.js"></script>
+<script src="vision.js"></script>
+<script src="game.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), {label,pts,replay,checkout}=Game;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const mem={get(k,d){try{const v=localStorage.getItem('dart.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('dart.'+k,JSON.stringify(v))}catch{}}};
+
+/* ---------- Gemeinsamer Stand ---------- */
+let db=null, room=null, ready=false, setup=null, visits=[], unsub=null, err='', role=mem.get('role',null), view=null, camPeer=null;
+const queue=new Map(); let busy=false;
+const vid4=n=>String(n).padStart(4,'0');
+const cleanVisit=v=>({done:!!(v&&v.done),d:(Array.isArray(v&&v.d)?v.d:[]).slice(0,3).map(d=>({n:+d.n||0,m:+d.m||0,x:Number.isFinite(d.x)?d.x:null,y:Number.isFinite(d.y)?d.y:null,u:!!d.u,a:!!d.a}))});
+const cleanSetup=s=>s&&s.id&&Array.isArray(s.players)&&s.players.length?{id:String(s.id),players:s.players.slice(0,4).map(p=>String(p).slice(0,16)),start:+s.start||501,out:['double','master','single'].includes(s.out)?s.out:'double',legs:+s.legs||1}:null;
+
+async function flush(){
+  if(busy||!db)return; busy=true;
+  while(queue.size){
+    const [k,body]=queue.entries().next().value;
+    try{await db.doc(k).set(body);if(queue.get(k)===body)queue.delete(k);err='';}
+    catch(e){err='Speichern klappt gerade nicht';link();
+      if(['invalid_argument','revoked','not_granted','quota_exceeded'].includes(e&&e.code)){queue.delete(k);}
+      else await new Promise(r=>setTimeout(r,1500+Math.random()*800));}
+  }
+  busy=false;link();
+}
+const put=(k,b)=>{queue.set(k,b);flush();};
+function saveVisit(n,v){visits[n]=v;if(!db)mem.set('visits',visits);else put(`games/${setup.id}/visits/${vid4(n)}`,v);render();}
+function watchGame(){
+  if(unsub){unsub();unsub=null;} if(!db||!setup)return; const id=setup.id;
+  unsub=db.collection(`games/${id}/visits`).onSnapshot(q=>{
+    if(!setup||setup.id!==id)return;
+    for(const s of q.docs){const n=+s.id;if(n>=0&&n<5000&&!queue.has(`games/${id}/visits/${s.id}`))visits[n]=cleanVisit(s.data());}
+    render();
+  },()=>{err='Verbindung verloren, bitte Seite neu laden';link();});
+}
+function takeSetup(s){
+  const c=cleanSetup(s); if(!c){if(!setup)render();return;}
+  if(setup&&setup.id===c.id)return;
+  setup=c;visits=[];sel=-1;camVisit=-1;editing=false;watchGame();render();
+}
+function newGame(s){
+  const old=setup; setup=s;visits=[];sel=-1;camVisit=-1;editing=false;
+  if(db){put('dart/setup',{...s});watchGame();
+    if(old)db.collection(`games/${old.id}/visits`).get().then(async q=>{for(const d of q.docs)await db.doc(`games/${old.id}/visits/${d.id}`).delete();}).catch(()=>{});
+  }else{mem.set('setup',s);mem.set('visits',[]);}
+  if(tracker)tracker.reset(); render();
+}
+function local(){ready=true;const s=cleanSetup(mem.get('setup',null));if(s){setup=s;visits=(mem.get('visits',[])||[]).map(cleanVisit);}render();link();}
+async function connect(){
+  const t=setTimeout(()=>{if(!db)local();},12000);
+  try{db=window.claude&&claude.use?await claude.use('db'):null;}catch{db=null;}
+  clearTimeout(t);
+  if(!db){if(!ready)local();return;}
+  setup=null;visits=[];
+  db.doc('dart/setup').onSnapshot(s=>{ready=true;if(s.exists&&!queue.has('dart/setup'))takeSetup(s.data());else render();link();},()=>{err='Verbindung verloren, bitte Seite neu laden';link();});
+  try{room=await claude.use('room');}catch{room=null;}
+  if(room){tell();room.onPeers(c=>{const p=c.peers.find(p=>!p.sameTab&&p.presence&&p.presence.role==='kamera');const d=c.peers.some(p=>!p.sameTab&&p.presence&&p.presence.role==='anzeige');camPeer=p?String(p.presence.st||''):null;dispPeer=d;link();},()=>{room=null;link();});}
+}
+let dispPeer=false,told='';
+function tell(){if(!room)return;const st=role==='kamera'?(running?hold?'Pfeile ziehen':CAM[tracker&&tracker.state]||'Kamera läuft':seeking?'Kamera sucht Scheibe':'Kamera wird eingerichtet'):'';const k=role+st;if(k===told)return;told=k;room.presence({role:role||null,st}).catch(()=>{});}
+const CAM={init:'Kamera bereit',bereit:'Kamera bereit',bewegung:'Kamera bereit',voll:'Pfeile ziehen',ziehen:'Pfeile ziehen',verdeckt:'Scheibe verdeckt',verschoben:'Kamera prüfen'};
+function link(){
+  const l=$('link');let t,c='';
+  if(err){t=err;c='warn';}
+  else if(!ready)t='Verbinde …';
+  else if({aus:1,verboten:1,fehlt:1}[window.BT]){t={aus:'Bluetooth ist aus',verboten:'Bluetooth nicht erlaubt',fehlt:'Kein Bluetooth'}[window.BT];c='warn';}
+  else if(!db){t='Nur dieses Gerät';c='warn';}
+  else if(role==='kamera'){t=!room?'Verbunden':dispPeer?'iPad verbunden':'Suche iPad …';c=!room||dispPeer?'ok':'warn';}
+  else{t=!room?'Verbunden':camPeer!=null?camPeer||'Kamera verbunden':'Suche Kamera …';c=camPeer!=null&&!/prüfen|verdeckt|eingerichtet|sucht/.test(camPeer)||!room?'ok':'warn';}
+  l.textContent=t;l.className=c;
+}
+
+/* ---------- Aktionen ---------- */
+let sel=-1, camVisit=-1, editing=false, mult=1, pad=mem.get('pad',false);
+const state=()=>setup?replay(setup,visits):null;
+const cur=n=>cleanVisit(visits[n]);
+function endVisit(){const g=state();if(!g||!g.visit)return;sel=-1;const v=cur(g.n);v.done=true;saveVisit(g.n,v);}
+function addDart(d,auto){
+  let g=state(); if(!g||!g.visit)return -1;
+  const body={n:d.n,m:d.m,x:d.x==null?null:Math.round(d.x*10)/10,y:d.y==null?null:Math.round(d.y*10)/10,u:!!d.u,a:!!auto};
+  if(!auto&&sel>=0&&sel<g.visit.d.length){const v=cur(g.n);v.d[sel]=body;sel=-1;saveVisit(g.n,v);return g.n;}
+  if(g.visit.d.length>=3||g.visit.bust||g.visit.win){
+    if(auto||g.winner>=0)return -1;                 // Kamera wartet aufs Ziehen; von Hand beginnt die nächste Aufnahme
+    endVisit();g=state();if(!g.visit)return -1;
+  }
+  const v=cur(g.n);v.d.push(body);saveVisit(g.n,v);return g.n;
+}
+function undo(){
+  const g=state();if(!g)return; sel=-1;
+  if(g.visit&&g.visit.d.length){const v=cur(g.n);v.d.pop();saveVisit(g.n,v);}
+  else if(g.n>0){const v=cur(g.n-1);v.done=false;saveVisit(g.n-1,v);}
+}
+
+/* ---------- Scheibe ---------- */
+const arc=(r0,r1,a0,a1)=>{const p=(r,a)=>Vision.pol(r,a).map(v=>v.toFixed(2)).join(' ');return`M${p(r0,a0)}L${p(r1,a0)}A${r1} ${r1} 0 0 1 ${p(r1,a1)}L${p(r0,a1)}A${r0} ${r0} 0 0 0 ${p(r0,a0)}Z`;};
+{const R=Vision.R;let h='<circle r="225" fill="#0b0b0c"/>';
+Vision.ORDER.forEach((n,i)=>{const a=i*18-9,b=a+18,e=i%2===0;for(const[r0,r1,c]of[[R.ring25,R.d1,e?'#141416':'#f1e3c5'],[R.t1,R.t2,e?'#c4202f':'#1c8a57'],[R.d1,R.d2,e?'#c4202f':'#1c8a57']])h+=`<path d="${arc(r0,r1,a,b)}" fill="${c}" stroke="#8b8d92" stroke-width=".8"/>`;const[x,y]=Vision.pol(197,i*18);h+=`<text x="${x}" y="${y}" fill="#fff" font-size="29" font-weight="600" font-family="Barlow Condensed" text-anchor="middle" dominant-baseline="central">${n}</text>`;});
+h+=`<circle r="${R.ring25}" fill="#1c8a57" stroke="#8b8d92" stroke-width=".8"/><circle r="${R.bull}" fill="#c4202f"/><g id="hits"></g>`;$('bd').innerHTML=h;}
+$('bd').onclick=e=>{const b=$('bd').getBoundingClientRect(),x=(e.clientX-b.left)/b.width*452-226,y=(e.clientY-b.top)/b.height*452-226;const s=Vision.score(x,y);addDart({n:s.n,m:s.m,x,y},false);};
+$('keys').innerHTML=[...Array(20)].map((_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')+'<button data-n="25">25</button>';
+$('keys').onclick=e=>{const n=+e.target.dataset.n;if(!n)return;const m=n===25&&mult===3?2:mult;setMul(1);addDart({n,m},false);};
+function setMul(m){mult=m;for(const b of $('mul').children)b.classList.toggle('on',+b.dataset.m===m);}
+$('mul').onclick=e=>{if(e.target.dataset.m)setMul(+e.target.dataset.m);};
+
+/* ---------- Anzeige ---------- */
+function show(v){view=v;for(const i of['home','setup','play','cam'])$(i).hidden=i!==v;$('menu').hidden=v==='home';}
+function render(){
+  if(!role){show('home');return link();}
+  if(role==='kamera'){show('cam');camText();tell();return link();}
+  if(!ready){show('play');$('msg').textContent='Verbinde …';return link();}
+  if(!setup||editing){show('setup');$('back').hidden=!setup;tell();return link();}
+  show('play');tell();link();
+  const g=state(),v=g.visit,many=g.players.length>2;
+  $('pl').className=(g.players.length===1?'one':'')+(many?' many':'');
+  $('pl').innerHTML=g.players.map((p,i)=>`<div class="p${i===g.cur?' act':''}"><div class="nm"><span>${esc(p.name)}</span><span>${setup.legs>1?`Legs ${p.legs}/${setup.legs}`:''}</span></div><div class="rem num">${p.rem}</div><div class="st"><span>Average ${p.avg.toFixed(1).replace('.',',')}</span><span>Zuletzt ${p.last?(p.last.bust?'überworfen':p.last.sum):'–'}</span><span>Beste ${p.high}</span>${p.c180?`<span>180er: ${p.c180}</span>`:''}</div></div>`).join('');
+  const d=v?v.d:[],full=v&&(v.bust||v.win||d.length>=3);
+  for(let i=0;i<3;i++){const b=$('c'+i);b.textContent=d[i]?label(d[i]):'–';b.disabled=!d[i];b.className=(d[i]&&d[i].u?'un ':'')+(sel===i?'sel':'');b.setAttribute('aria-label',`Pfeil ${i+1}: ${d[i]?label(d[i]):'offen'}`);}
+  $('sum').textContent=v?v.sum:'';
+  $('hits').innerHTML=d.map((q,i)=>{let{x,y}=q;if(x==null){if(!q.n)return'';[x,y]=q.n===25?(q.m===2?[0,0]:[11,0]):Vision.pol(q.m===3?103:q.m===2?166:133,Vision.ORDER.indexOf(q.n)*18);}return`<circle cx="${x}" cy="${y}" r="9" fill="#ffd23c" stroke="#111" stroke-width="2.5"/><text x="${x}" y="${y+.5}" font-size="13" font-weight="700" fill="#111" text-anchor="middle" dominant-baseline="central" font-family="Barlow">${i+1}</text>`;}).join('');
+  let t='',big=false;const name=g.players[g.cur].name;
+  if(g.winner>=0){t=g.players[g.winner].name+' gewinnt!';big=true;}
+  else if(v.win){t=name+' holt das Leg';big=true;}
+  else if(v.bust){t='Überworfen';big=true;}
+  else if(sel>=0)t='Richtigen Wert antippen';
+  else if(d.some(q=>q.u))t='Gelb markiert: knapp am Draht, bitte prüfen';
+  else{const c=full?null:checkout(g.players[g.cur].rem,3-d.length,setup.out);t=c?'Finish: '+c.map(label).join('  '):full?'Pfeile ziehen oder Weiter':'';}
+  $('msg').textContent=t;$('msg').className=big?'big':'';
+  $('next').textContent=g.winner>=0?'Neues Spiel':'Weiter';
+  $('undo').disabled=!g.n&&!d.length;$('miss').disabled=g.winner>=0;
+  $('bd').style.display=pad?'none':'';$('pad').hidden=!pad;$('tog').textContent=pad?'Scheibe':'Tasten';
+}
+for(let i=0;i<3;i++)$('c'+i).onclick=()=>{sel=sel===i?-1:i;render();};
+$('undo').onclick=undo;$('miss').onclick=()=>addDart({n:0,m:0},false);
+$('next').onclick=()=>{const g=state();if(g&&g.winner>=0){editing=true;render();}else endVisit();};
+$('tog').onclick=()=>{pad=!pad;mem.set('pad',pad);render();};
+
+/* ---------- Neues Spiel ---------- */
+const cfg={start:501,out:'double',legs:1,names:['Spieler 1','Spieler 2','',''],...mem.get('cfg',{})};
+function drawCfg(){document.querySelectorAll('.seg[data-k]').forEach(s=>[...s.children].forEach(b=>{const on=b.dataset.v===String(cfg[s.dataset.k]);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);}));}
+document.querySelectorAll('.seg[data-k]').forEach(s=>s.onclick=e=>{const v=e.target.dataset.v;if(!v)return;cfg[s.dataset.k]=s.dataset.k==='out'?v:+v;mem.set('cfg',cfg);drawCfg();});
+for(let i=0;i<4;i++){$('p'+i).value=cfg.names[i]||'';$('p'+i).oninput=e=>{cfg.names[i]=e.target.value;mem.set('cfg',cfg);};}
+drawCfg();
+$('form').onsubmit=e=>{e.preventDefault();const n=cfg.names.map(s=>(s||'').trim()).filter(Boolean);newGame({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),players:n.length?n:['Spieler 1'],start:cfg.start,out:cfg.out,legs:cfg.legs});};
+$('back').onclick=()=>{editing=false;render();};
+
+/* ---------- Kamera ---------- */
+let seeking=false,seekT=0,seekN=0,seekSince=0,lastQ=null,hint='',hold=false;
+let stream=null,quad=null,tracker=null,G=null,running=false,timer=0,wake=null,lastSeen=[];
+const v=$('vid'),cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+const NAMES=['20 | 1','6 | 10','3 | 19','11 | 14'];
+function camText(){
+  const g=state(),on=!!stream;
+  $('cbox').hidden=!on;$('chelp').hidden=on;$('copen').hidden=on;$('cgo').hidden=!on||running||seeking;$('cset').hidden=!on||seeking;$('cman').hidden=!seeking;$('cturn').hidden=!running;if(on)$('cwarn').hidden=true;$('cinfo').hidden=!on;$('czero').hidden=!running;$('cnext').hidden=!running||!g;
+  if(!on){$('cst').textContent='Kamera einrichten';return;}
+  if(seeking){$('cst').textContent='Suche die Scheibe …';$('cinfo').textContent='Richte das iPhone so aus, dass die ganze leere Scheibe im Bild ist. Sobald sie erkannt ist, geht es automatisch los.';$('cwarn').hidden=!hint;$('cwarn').textContent=hint;return;}
+  if(hold){$('cst').textContent='Kamera neu ausgerichtet';$('cinfo').textContent='Zieh die Pfeile heraus und tippe auf „Scheibe ist leer“.';$('cwarn').hidden=true;return;}
+  if(!running){$('cst').textContent='Von Hand ausrichten';$('cinfo').textContent='Ziehe die vier Punkte genau auf den Außendraht des Doppelrings, jeweils dort, wo der Draht zwischen den beiden genannten Zahlen ankommt. Das gelbe Netz muss auf den Drähten liegen.';$('cgo').disabled=!quad;return;}
+  const s=tracker.state;
+  $('cst').textContent={verdeckt:'Scheibe verdeckt',verschoben:'Kamera verschoben?',voll:'Drei Pfeile: jetzt ziehen',ziehen:'Pfeile werden gezogen'}[s]||(g?g.players[g.cur].name+' wirft':'Bereit');
+  $('cinfo').textContent=!g?'Starte jetzt ein Spiel auf dem iPad.':g.winner>=0?g.players[g.winner].name+' gewinnt!':g.visit.d.length?`${g.visit.d.map(label).join('  ')}  =  ${g.visit.bust?'überworfen':g.visit.sum}, Rest ${g.players[g.cur].rem}`:`Rest ${g.players[g.cur].rem}`;
+  $('cwarn').hidden=s!=='verschoben'&&!lowLight;
+  if(s==='verschoben')$('cwarn').textContent='Etwas steht dauerhaft vor der Scheibe oder das iPhone wurde bewegt. Die App sucht die Scheibe gerade neu.';
+}
+let lowLight=false;
+async function openCam(){
+  $('copen').disabled=true;$('cwarn').hidden=true;
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NotAllowedError'};
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    v.srcObject=stream;stream.getVideoTracks()[0].onended=()=>{stopCam();$('cwarn').hidden=false;$('cwarn').textContent='Die Kamera wurde beendet. Bitte wieder einschalten.';};
+    await v.play().catch(()=>{});
+    if(!v.videoWidth)await new Promise(r=>{v.onloadedmetadata=r;setTimeout(r,4000);});
+    initQuad();seek();
+  }catch(e){
+    stream=null;$('cwarn').hidden=false;
+    $('cwarn').textContent=e&&e.name==='NotFoundError'?'Auf diesem Gerät wurde keine Kamera gefunden.':'Die Kamera ist nicht freigegeben. Erlaube sie in den iOS-Einstellungen unter „Dart Zähler“.';
+  }
+  $('copen').disabled=false;render();
+}
+function stopCam(){running=false;seeking=false;hold=false;clearTimeout(timer);clearTimeout(seekT);if(stream)stream.getTracks().forEach(t=>{t.onended=null;t.stop();});stream=null;v.srcObject=null;told='';if(wake)wake.release().catch(()=>{});wake=null;render();}
+let VW=0,VH=0;
+function initQuad(){
+  VW=v.videoWidth;VH=v.videoHeight;const s=mem.get('quad',null);
+  quad=s&&s.w===VW&&s.h===VH?s.q:Vision.ANCHORS.map(([x,y])=>{const k=Math.min(VW,VH)*.33/170;return[VW/2+x*k,VH/2+y*k];});
+  $('ov').setAttribute('viewBox',`0 0 ${VW} ${VH}`);
+  // ganze Aufnahme zeigen, auch im Querformat
+  $('cbox').style.maxWidth=`calc(68vh * ${VW/VH})`;
+  drawOv();
+}
+function drawOv(){
+  const H=Vision.homography(Vision.ANCHORS,quad);if(!H)return;const k=Math.max(VW,VH)/700;
+  const pt=(r,a)=>Vision.apply(H,...Vision.pol(r,a)).map(n=>n.toFixed(1)).join(' ');
+  let h='';
+  if(seeking){$('ov').innerHTML='';return;}
+  if(!running){
+    for(const r of[Vision.R.bull,Vision.R.ring25,99,107,162,170])h+=`<path d="M${[...Array(61)].map((_,i)=>pt(r,i*6)).join('L')}"/>`;
+    for(let i=0;i<20;i++)h+=`<path d="M${pt(15.9,i*18+9)}L${pt(170,i*18+9)}"/>`;
+    h=`<g fill="none" stroke="#ffe14d" stroke-width="${1.1*k}" opacity=".85">${h}</g>`;
+    quad.forEach(([x,y],i)=>{const[a,b]=Vision.apply(H,...Vision.pol(205,[9,99,189,279][i]));h+=`<circle cx="${x}" cy="${y}" r="${13*k}" fill="#0005" stroke="#fff" stroke-width="${2.4*k}"/><circle cx="${x}" cy="${y}" r="${1.6*k}" fill="#ff3b4d"/><text x="${a}" y="${b}" font-size="${17*k}" font-weight="700" fill="#fff" stroke="#000" stroke-width="${4*k}" paint-order="stroke" text-anchor="middle" dominant-baseline="central" font-family="Barlow">${NAMES[i]}</text>`;});
+  }else{
+    h=`<path d="M${[...Array(61)].map((_,i)=>pt(170,i*6)).join('L')}" fill="none" stroke="#ffe14d" stroke-width="${1.2*k}"/>`;
+    {const[a,b]=Vision.apply(H,...Vision.pol(197,0));h+=`<text x="${a}" y="${b}" font-size="${22*k}" font-weight="700" fill="#ffe14d" stroke="#000" stroke-width="${4*k}" paint-order="stroke" text-anchor="middle" dominant-baseline="central" font-family="Barlow">20</text>`;}
+    for(const d of lastSeen){const x=d.ix/G.s+G.x0,y=d.iy/G.s+G.y0;h+=`<circle cx="${x}" cy="${y}" r="${8*k}" fill="none" stroke="#35e08f" stroke-width="${2.4*k}"/><text x="${x}" y="${y-14*k}" font-size="${18*k}" font-weight="700" fill="#fff" stroke="#000" stroke-width="${4*k}" paint-order="stroke" text-anchor="middle" font-family="Barlow">${label(d)}</text>`;}
+  }
+  $('ov').innerHTML=h;
+}
+/* Punkte relativ und mit halber Geschwindigkeit ziehen: der Finger verdeckt nichts */
+let drag=null;
+const pos=e=>{const b=$('cbox').getBoundingClientRect();return[(e.clientX-b.left)/b.width*VW,(e.clientY-b.top)/b.height*VH];};
+$('cbox').onpointerdown=e=>{if(running||seeking||!quad)return;const p=pos(e);let i=0,best=1e9;quad.forEach((q,j)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<best){best=d;i=j;}});
+  const far=best>Math.max(VW,VH)*.07;if(far&&best>Math.max(VW,VH)*.25)return;
+  drag={i,p,q:[...quad[i]]};$('cbox').setPointerCapture(e.pointerId);loupe();};
+$('cbox').onpointermove=e=>{if(!drag)return;const p=pos(e),dx=p[0]-drag.p[0],dy=p[1]-drag.p[1],l=Math.hypot(dx,dy),slow=VW*.04,g=l<slow?.4:(l-slow*.6)/l;
+  quad[drag.i]=[Math.min(VW,Math.max(0,drag.q[0]+dx*g)),Math.min(VH,Math.max(0,drag.q[1]+dy*g))];drawOv();loupe();};
+$('cbox').onpointerup=$('cbox').onpointercancel=()=>{if(!drag)return;drag=null;$('loupe').hidden=true;mem.set('quad',{w:VW,h:VH,q:quad});};
+function loupe(){const c=$('loupe'),x=c.getContext('2d'),[a,b]=quad[drag.i],s=Math.max(VW,VH)*.045;c.hidden=false;c.className=a<VW/2&&b<VH/2?'r':'';x.fillStyle='#000';x.fillRect(0,0,260,260);x.drawImage(v,a-s,b-s,2*s,2*s,0,0,260,260);x.strokeStyle='#ff3b4d';x.lineWidth=2;x.beginPath();x.moveTo(130,95);x.lineTo(130,165);x.moveTo(95,130);x.lineTo(165,130);x.stroke();}
+
+/* ---- Automatische Suche ---- */
+const fc=document.createElement('canvas'),fx=fc.getContext('2d',{willReadFrequently:true});
+function look(){fc.width=VW;fc.height=VH;fx.drawImage(v,0,0,VW,VH);const f=Vision.findBoard(fx.getImageData(0,0,VW,VH).data,VW,VH,++seekN);return f&&f.quad;}
+const apart=(a,b)=>Math.max(...a.map((p,i)=>Math.hypot(p[0]-b[i][0],p[1]-b[i][1])));
+function geoBad(g){return!g?'Die Scheibe ist nur teilweise zu sehen.':g.tilt<15?'Scheibe erkannt, aber das iPhone steht zu frontal: Die Flights verdecken die Spitzen. Stelle es weiter seitlich auf.':g.tilt>60?'Scheibe erkannt, aber das iPhone steht zu flach. Stelle es etwas weiter nach vorne.':g.ppmm<1.05?'Scheibe erkannt, aber zu klein im Bild. Stelle das iPhone näher heran.':'';}
+function seek(){running=false;hold=false;clearTimeout(timer);clearTimeout(seekT);seeking=true;lastQ=null;hint='';seekSince=performance.now();told='';drawOv();render();seekT=setTimeout(seekStep,150);}
+function seekStep(){
+  if(!seeking)return;
+  if(v.readyState>=2&&!document.hidden&&v.videoWidth){
+    if(v.videoWidth!==VW||v.videoHeight!==VH)initQuad();
+    const q=look();let h='';
+    if(q){
+      h=geoBad(Vision.setup(q,VW,VH));
+      // Erst starten, wenn zwei Bilder nacheinander dasselbe ergeben: Das iPhone steht still
+      if(!h&&lastQ&&apart(q,lastQ)<Math.max(VW,VH)*.002){quad=q.map((p,i)=>[(p[0]+lastQ[i][0])/2,(p[1]+lastQ[i][1])/2]);seeking=false;return startRun();}
+      if(!h&&lastQ&&performance.now()-seekSince>6000)h='Scheibe erkannt. Bitte das iPhone fest abstellen, es wackelt noch.';
+      seekSince=h?seekSince:performance.now();lastQ=q;
+    }else{lastQ=null;if(performance.now()-seekSince>6000)h='Noch keine Scheibe erkannt. Ist sie ganz im Bild, hell genug und nicht verdeckt? Erkannt werden Scheiben mit rot-grünen Ringen.';}
+    if(h!==hint){hint=h;camText();}
+  }
+  seekT=setTimeout(seekStep,450);
+}
+function startRun(){
+  G=Vision.setup(quad,VW,VH);const w=$('cwarn');w.hidden=true;
+  const bad=geoBad(G);
+  if(bad){w.hidden=false;w.textContent=bad;return;}
+  mem.set('quad',{w:VW,h:VH,q:quad});
+  cv.width=G.W;cv.height=G.H;tracker=new Vision.Tracker(G);hold=lastSeen.length>0;if(!hold)camVisit=-1;lastSeen=[];running=true;movedT=0;lowLight=false;drawOv();render();lock();loop();
+}
+let movedT=0;
+async function lock(){try{wake=await navigator.wakeLock.request('screen');}catch{wake=null;}}
+function loop(){
+  if(!running)return; const t0=performance.now();
+  if(v.videoWidth!==VW||v.videoHeight!==VH){initQuad();return seek();}
+  if(!hold&&v.readyState>=2&&!document.hidden){
+    cx.drawImage(v,G.x0,G.y0,G.cw,G.ch,0,0,G.W,G.H);
+    const im=cx.getImageData(0,0,G.W,G.H).data,before=tracker.state,r=tracker.push(im,t0);
+    for(const e of r.events){
+      if(e.type==='dart'){const d=e.dart;lastSeen.push(d);const n=addDart({n:d.n,m:d.m,x:d.x,y:d.y,u:d.unsure},true);if(n>=0)camVisit=n;}
+      else{lastSeen=[];const g=state();if(g&&g.visit&&camVisit===g.n&&g.winner<0)endVisit();camVisit=-1;}
+      drawOv();
+    }
+    if(before!==r.state){camText();if(r.state!=='bewegung')tell();}
+    // Steht dauerhaft etwas anders da: nachsehen, ob die Kamera verrutscht ist, und selbst neu ausrichten
+    if(r.state==='verschoben'&&t0-movedT>2500){movedT=t0;const q=look();if(q&&apart(q,quad)>Math.max(VW,VH)*.0016&&!geoBad(Vision.setup(q,VW,VH))){quad=q;return startRun();}}
+  }
+  timer=setTimeout(loop,Math.max(40,125-(performance.now()-t0)));
+}
+$('copen').onclick=openCam;$('cgo').onclick=startRun;
+$('cset').onclick=()=>{lastSeen=[];seek();};
+$('cman').onclick=()=>{seeking=false;clearTimeout(seekT);if(lastQ)quad=lastQ;drawOv();render();};
+$('cturn').onclick=()=>{const H=Vision.homography(Vision.ANCHORS,quad);quad=[45,135,225,315].map(a=>Vision.apply(H,...Vision.pol(Vision.R.d2,a)));lastSeen=[];clearTimeout(timer);startRun();};
+$('czero').onclick=()=>{const g=state();if(hold&&g&&g.visit&&camVisit===g.n&&g.winner<0)endVisit();hold=false;tracker.reset();lastSeen=[];camVisit=-1;drawOv();render();};
+$('cnext').onclick=()=>{const g=state();if(g&&g.winner<0)endVisit();};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running){lock();v.play().catch(()=>{});}});
+
+/* ---------- Start ---------- */
+const setRole=r=>{if(role==='kamera'&&r!=='kamera')stopCam();role=r;mem.set('role',r);editing=false;told='';render();};
+$('rA').onclick=()=>setRole('anzeige');$('rB').onclick=()=>setRole('kamera');
+$('menu').onclick=()=>{$('mNew').hidden=role==='kamera';$('dlg').showModal();};$('mX').onclick=()=>$('dlg').close();
+$('mNew').onclick=()=>{$('dlg').close();if(role==='kamera')setRole('anzeige');editing=true;render();};
+$('mRole').onclick=()=>{$('dlg').close();setRole(null);};
+render();connect();
+}
+</script>
+</body></html>

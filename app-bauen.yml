@@ -1,0 +1,38 @@
+name: App bauen
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bauen:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: App kompilieren
+        run: |
+          set -euo pipefail
+          plutil -lint Info.plist
+          APP=build/Payload/DartZaehler.app
+          mkdir -p "$APP"
+          xcrun -sdk iphoneos swiftc -swift-version 5 -O -parse-as-library \
+            -module-name DartZaehler -target arm64-apple-ios15.0 \
+            Quellcode/App.swift Quellcode/BluetoothLink.swift -o "$APP/DartZaehler"
+          cp Info.plist "$APP/Info.plist"
+          plutil -replace DTPlatformName -string iphoneos "$APP/Info.plist"
+          plutil -replace DTSDKName -string "iphoneos$(xcrun -sdk iphoneos --show-sdk-version)" "$APP/Info.plist"
+          plutil -convert binary1 "$APP/Info.plist"
+          printf 'APPL????' > "$APP/PkgInfo"
+          cp -R Web "$APP/Web"
+          cp Symbole/*.png "$APP/"
+          (cd build && zip -qry ../DartZaehler.ipa Payload)
+          ls -l DartZaehler.ipa
+      - name: IPA bereitstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ github.run_number }}" DartZaehler.ipa \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" \
+            --title "Dart Zähler ${{ github.run_number }}" --notes "DartZaehler.ipa herunterladen und mit Sideloadly installieren."
